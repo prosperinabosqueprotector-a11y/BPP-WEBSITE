@@ -20,6 +20,7 @@ import CrosswordGame from '../components/CrosswordGame';
 import HangmanGame from '../components/HangmanGame';
 import WordSearchGame from '../components/WordSearchGame';
 import ForestClassificationGame from '../components/ForestClassificationGame';
+import RecyclingRaceGame from '../components/RecyclingRaceGame';
 
 const GAME_LIST = [
   {
@@ -57,6 +58,12 @@ const GAME_LIST = [
     title: 'Clasifica el Bosque',
     image: '/images/clasificacion.jpeg',
     imagePosition: 'top',
+  },
+  {
+    id: 'recycling',
+    title: 'Carrera de Reciclaje',
+    image: '/images/carrera.png',
+    imagePosition: 'center',
   }
 ];
 
@@ -205,6 +212,7 @@ export default function Juegos() {
       case 'hangman': return <HangmanGame />;
       case 'wordsearch': return <WordSearchGame />;
       case 'classification': return <ForestClassificationGame />;
+      case 'recycling': return <RecyclingRaceGame />;
       default: return null;
     }
   };

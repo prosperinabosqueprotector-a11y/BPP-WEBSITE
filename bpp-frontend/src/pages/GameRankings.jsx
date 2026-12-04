@@ -39,6 +39,7 @@ const GAMES_CONFIG = [
   { id: 'crossword', title: 'Crucigrama', icon: <Edit fontSize="large" />, color: '#ff9800' }, // Naranja
   { id: 'hangman', title: 'Ahorcado', icon: <EmojiFlags fontSize="large" />, color: '#f44336' },
   { id: 'wordsearch', title: 'Sopa de Letras', icon: <Abc fontSize="large" />, color: '#9c27b0' }, // Morado
+  { id: 'recycling', title: 'Carrera de Reciclaje', icon: <EmojiEvents fontSize="large" />, color: '#00a896' },
 ];
 
 const getMedalColor = (index) => {
