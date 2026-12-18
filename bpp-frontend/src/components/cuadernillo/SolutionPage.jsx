@@ -1,6 +1,5 @@
 import { Box, Typography, useMediaQuery } from '@mui/material';
 import { motion } from 'framer-motion';
-import { Forest, Park } from '@mui/icons-material';
 
 const CrosswordSVG = () => (
   <svg viewBox="0 0 120 100" width="120" height="100">
@@ -57,7 +56,7 @@ const KidsSVG = () => (
   </svg>
 );
 
-export default function SolutionPage() {
+export default function SolutionPage({ crossword, wordSearch }) {
   const isMobile = useMediaQuery('(max-width:768px)');
 
   return (
@@ -132,8 +131,8 @@ export default function SolutionPage() {
                 <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#C45B28', mb: 0.5 }}>
                   Verticales y Horizontales:
                 </Typography>
-                {['Acacia', 'Ceibo', 'Guayacan', 'PaloSanto', 'Huevo'].map((word, i) => (
-                  <Typography key={i} sx={{ fontSize: '0.85rem', color: '#5D4037', lineHeight: 1.8 }}>
+                {crossword.entries.map(({ word }, i) => (
+                  <Typography key={word} sx={{ fontSize: '0.85rem', color: '#5D4037', lineHeight: 1.8 }}>
                     {i + 1}. {word}
                   </Typography>
                 ))}
@@ -153,9 +152,9 @@ export default function SolutionPage() {
               Sopa de Letras
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'center' }}>
-              {['HUEVO', 'ACACIA', 'CEIBO', 'GUAYACAN', 'AMARILLO', 'PALOSANTO'].map((word, i) => (
+              {Object.keys(wordSearch.solutions).map((word) => (
                 <Box
-                  key={i}
+                  key={word}
                   sx={{
                     bgcolor: '#C45B28',
                     color: '#FFF',

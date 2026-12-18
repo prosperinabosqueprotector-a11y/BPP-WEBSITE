@@ -10,97 +10,15 @@ import {
 } from '@mui/material';
 import { Timer, Refresh, CheckCircle } from '@mui/icons-material';
 import ScoreModal from './ScoreModal';
+import { FOREST_WORD_SETS, generateRandomWordSearch } from '../utils/forestPuzzles';
 
 const GRID_SIZE = 8;
-const DIRECTIONS = [
-  [-1, -1], [-1, 0], [-1, 1],
-  [0, -1],            [0, 1],
-  [1, -1],  [1, 0],  [1, 1]
-];
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-const WORD_SETS = [
-  ['AIRE', 'SOL', 'AVE', 'MONO', 'BOSQUE', 'ARBOL', 'RAIZ', 'SEMILLA'],
-  ['RAICES', 'SEMILLAS', 'ESPINAS', 'INSECTO', 'MARIPOSA', 'LLUVIA', 'TIERRA', 'ROCAS'],
-  ['MUYUYO', 'CACTUS', 'ESPINO', 'BEJUCO', 'HIERBAS', 'TRONCOS', 'PERICOS', 'GAVILAN'],
-  ['BUHO', 'ARDILLA', 'RANAS', 'INSECTOS', 'AIRE', 'SOL', 'BOSQUE', 'TIERRA']
-];
-
-const shuffle = (items) => {
-  const shuffled = [...items];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-};
-
-const generateRandomSopa = () => {
-  const words = shuffle(WORD_SETS[Math.floor(Math.random() * WORD_SETS.length)]);
-  const grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(''));
-  const solutions = {};
-
-  const placeWord = (wordIndex) => {
-    if (wordIndex === words.length) return true;
-
-    const word = words[wordIndex];
-    const placements = [];
-    DIRECTIONS.forEach(([rowStep, columnStep]) => {
-      for (let row = 0; row < GRID_SIZE; row++) {
-        for (let column = 0; column < GRID_SIZE; column++) {
-          const endRow = row + (word.length - 1) * rowStep;
-          const endColumn = column + (word.length - 1) * columnStep;
-          if (endRow >= 0 && endRow < GRID_SIZE && endColumn >= 0 && endColumn < GRID_SIZE) {
-            placements.push({ row, column, rowStep, columnStep });
-          }
-        }
-      }
-    });
-
-    for (const { row, column, rowStep, columnStep } of shuffle(placements)) {
-      const coordinates = Array.from({ length: word.length }, (_, index) => {
-        const currentRow = row + index * rowStep;
-        const currentColumn = column + index * columnStep;
-        return { row: currentRow, column: currentColumn, id: `${currentRow}-${currentColumn}` };
-      });
-
-      if (coordinates.some(({ row: currentRow, column: currentColumn }, index) =>
-        grid[currentRow][currentColumn] && grid[currentRow][currentColumn] !== word[index]
-      )) continue;
-
-      coordinates.forEach(({ row: currentRow, column: currentColumn }, index) => {
-        grid[currentRow][currentColumn] = word[index];
-      });
-      solutions[word] = coordinates.map(({ id }) => id);
-
-      if (placeWord(wordIndex + 1)) return true;
-
-      coordinates.forEach(({ row: currentRow, column: currentColumn }) => {
-        grid[currentRow][currentColumn] = '';
-      });
-      delete solutions[word];
-    }
-
-    return false;
-  };
-
-  if (!placeWord(0)) {
-    throw new Error('No se pudo generar una sopa de letras válida.');
-  }
-
-  return {
-    grid: grid.map(row => row.map(letter =>
-      letter || LETTERS[Math.floor(Math.random() * LETTERS.length)]
-    )),
-    solutions
-  };
-};
 
 const GAME_DURATION = 90; // Aumentado un poco para que dé tiempo
 
 export default function WordSearchGame() {
   // --- ESTADOS DE LA SOPA ---
-  const [currentSopa, setCurrentSopa] = useState(generateRandomSopa);
+  const [currentSopa, setCurrentSopa] = useState(() => generateRandomWordSearch(FOREST_WORD_SETS, GRID_SIZE));
   const [selected, setSelected] = useState([]);
   const [foundWords, setFoundWords] = useState([]);
   const [timeLeft, setTimeLeft] = useState(GAME_DURATION);
@@ -177,7 +95,7 @@ export default function WordSearchGame() {
     setGameStatus('playing');
     setScore(0);
     setIsGameOver(false);
-    setCurrentSopa(generateRandomSopa());
+    setCurrentSopa(generateRandomWordSearch(FOREST_WORD_SETS, GRID_SIZE));
   };
 
   const isCellFound = (r, c) => {

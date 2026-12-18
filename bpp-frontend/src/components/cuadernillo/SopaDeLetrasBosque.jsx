@@ -1,32 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Box, Typography, Paper, Button, LinearProgress, IconButton, Chip } from '@mui/material';
 import { Timer, Refresh, CheckCircle, EmojiEvents, Star } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
+import { BOOKLET_WORD_SEARCH, generateRandomWordSearch } from '../../utils/forestPuzzles';
 
-const SOPA_DATA = {
-  grid: [
-    ['H', 'B', 'D', 'F', 'G', 'J', 'K', 'L', 'M', 'N', 'Q'],
-    ['U', 'W', 'D', 'A', 'C', 'A', 'C', 'I', 'A', 'R', 'T'],
-    ['E', 'F', 'G', 'C', 'E', 'I', 'B', 'O', 'S', 'T', 'W'],
-    ['V', 'D', 'G', 'U', 'A', 'Y', 'A', 'C', 'A', 'N', 'W'],
-    ['O', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U'],
-    ['W', 'X', 'Y', 'Z', 'A', 'B', 'C', 'D', 'E', 'F', 'G'],
-    ['H', 'A', 'M', 'A', 'R', 'I', 'L', 'L', 'O', 'J', 'K'],
-    ['L', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X'],
-    ['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'],
-    ['P', 'A', 'L', 'O', 'S', 'A', 'N', 'T', 'O', 'Y', 'Z'],
-    ['M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W'],
-  ],
-  solutions: {
-    'HUEVO': ['0-0', '1-0', '2-0', '3-0', '4-0'],
-    'ACACIA': ['1-3', '1-4', '1-5', '1-6', '1-7', '1-8'],
-    'CEIBO': ['2-3', '2-4', '2-5', '2-6', '2-7'],
-    'GUAYACAN': ['3-2', '3-3', '3-4', '3-5', '3-6', '3-7', '3-8', '3-9'],
-    'AMARILLO': ['6-1', '6-2', '6-3', '6-4', '6-5', '6-6', '6-7', '6-8'],
-    'PALOSANTO': ['9-0', '9-1', '9-2', '9-3', '9-4', '9-5', '9-6', '9-7', '9-8'],
-  }
-};
-
+const GRID_SIZE = 11;
 const GAME_DURATION = 120;
 
 function getLineCells(r1, c1, r2, c2) {
@@ -65,19 +43,27 @@ function getLineCells(r1, c1, r2, c2) {
   return [{ r: r1, c: c1 }];
 }
 
-export default function SopaDeLetrasBosque() {
+export default function SopaDeLetrasBosque({ puzzle, onNewPuzzle }) {
   const [foundWords, setFoundWords] = useState([]);
   const [timeLeft, setTimeLeft] = useState(GAME_DURATION);
   const [gameStatus, setGameStatus] = useState('playing');
-  const [score, setScore] = useState(0);
 
   const [startCell, setStartCell] = useState(null);
   const [previewCells, setPreviewCells] = useState([]);
   const [selectedCells, setSelectedCells] = useState([]);
 
-  const GRID = SOPA_DATA.grid;
-  const SOLUTIONS = SOPA_DATA.solutions;
-  const WORDS = Object.keys(SOLUTIONS);
+  const GRID = puzzle.grid;
+  const SOLUTIONS = puzzle.solutions;
+  const WORDS = useMemo(() => Object.keys(SOLUTIONS), [SOLUTIONS]);
+
+  useEffect(() => {
+    setFoundWords([]);
+    setTimeLeft(GAME_DURATION);
+    setGameStatus('playing');
+    setStartCell(null);
+    setPreviewCells([]);
+    setSelectedCells([]);
+  }, [puzzle]);
 
   useEffect(() => {
     if (gameStatus !== 'playing') return;
@@ -86,7 +72,6 @@ export default function SopaDeLetrasBosque() {
         if (prev <= 1) {
           clearInterval(timer);
           setGameStatus('lost');
-          setScore(0);
           return 0;
         }
         return prev - 1;
@@ -143,12 +128,11 @@ export default function SopaDeLetrasBosque() {
         setFoundWords(newFound);
 
         if (newFound.length === WORDS.length) {
-          setScore(100 + (timeLeft * 10));
           setGameStatus('won');
         }
       }
     });
-  }, [startCell, selectedCells, foundWords, gameStatus, timeLeft]);
+  }, [startCell, selectedCells, foundWords, gameStatus, SOLUTIONS, WORDS]);
 
   const handleCellHover = useCallback((r, c) => {
     if (!startCell || gameStatus !== 'playing') return;
@@ -163,13 +147,7 @@ export default function SopaDeLetrasBosque() {
   }, [startCell]);
 
   const resetGame = () => {
-    setSelectedCells([]);
-    setFoundWords([]);
-    setTimeLeft(GAME_DURATION);
-    setGameStatus('playing');
-    setScore(0);
-    setStartCell(null);
-    setPreviewCells([]);
+    onNewPuzzle(generateRandomWordSearch(BOOKLET_WORD_SEARCH, GRID_SIZE));
   };
 
   return (
@@ -193,7 +171,7 @@ export default function SopaDeLetrasBosque() {
               <Timer fontSize="small" sx={{ color: '#33691E' }} />
               <Typography sx={{ fontWeight: 700, color: '#33691E', fontSize: '0.85rem' }}>{timeLeft}s</Typography>
             </Box>
-            <IconButton onClick={resetGame} size="small" sx={{ color: '#6B7B3A' }}>
+            <IconButton onClick={resetGame} size="small" sx={{ color: '#6B7B3A' }} title="Nueva sopa de letras">
               <Refresh fontSize="small" />
             </IconButton>
           </Box>

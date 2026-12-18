@@ -13,6 +13,11 @@ import SopaDeLetrasBosque from '../components/cuadernillo/SopaDeLetrasBosque';
 import SolutionPage from '../components/cuadernillo/SolutionPage';
 import ClosingPage from '../components/cuadernillo/ClosingPage';
 import ExperimentPage from '../components/cuadernillo/ExperimentPage';
+import {
+  BOOKLET_WORD_SEARCH,
+  generateForestCrossword,
+  generateRandomWordSearch,
+} from '../utils/forestPuzzles';
 
 const PAGES = [
   { id: 0, label: 'Portada', component: CoverPage },
@@ -46,6 +51,10 @@ const slideVariants = {
 export default function Cuadernillo() {
   const [currentPage, setCurrentPage] = useState(0);
   const [direction, setDirection] = useState(0);
+  const [crossword, setCrossword] = useState(generateForestCrossword);
+  const [wordSearch, setWordSearch] = useState(() =>
+    generateRandomWordSearch(BOOKLET_WORD_SEARCH, 11)
+  );
   const isMobile = useMediaQuery('(max-width:768px)');
 
   const goToPage = (pageIndex) => {
@@ -67,7 +76,20 @@ export default function Cuadernillo() {
     }
   };
 
-  const CurrentComponent = PAGES[currentPage].component;
+  const renderPage = () => {
+    if (currentPage === 3) {
+      return <CrucigramaBosque puzzle={crossword} onNewPuzzle={setCrossword} />;
+    }
+    if (currentPage === 4) {
+      return <SopaDeLetrasBosque puzzle={wordSearch} onNewPuzzle={setWordSearch} />;
+    }
+    if (currentPage === 8) {
+      return <SolutionPage crossword={crossword} wordSearch={wordSearch} />;
+    }
+
+    const CurrentComponent = PAGES[currentPage].component;
+    return <CurrentComponent />;
+  };
 
   return (
     <Box
@@ -103,7 +125,7 @@ export default function Cuadernillo() {
               height: '100%',
             }}
           >
-            <CurrentComponent />
+            {renderPage()}
           </motion.div>
         </AnimatePresence>
       </Box>

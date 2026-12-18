@@ -2,84 +2,46 @@ import { useState, useEffect } from 'react';
 import { Box, Typography, Paper, Button, LinearProgress, Grid, IconButton } from '@mui/material';
 import { Timer, Refresh, EmojiEvents, Star } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
-
-const CROSSWORD_CONFIG = {
-  rows: 8,
-  cols: 9,
-  gridModel: [
-    ['#', '#', '#', '#', '#', 'G', '#', '#', '#'],
-    ['#', 'A', '#', '#', '#', 'U', '#', '#', '#'],
-    ['#', 'C', '#', 'C', '#', 'A', '#', '#', 'H'],
-    ['#', 'A', '#', 'E', '#', 'Y', '#', '#', 'U'],
-    ['#', 'C', '#', 'I', '#', 'A', '#', '#', 'E'],
-    ['#', 'I', '#', 'B', '#', 'C', '#', '#', 'V'],
-    ['P', 'A', 'L', 'O', 'S', 'A', 'N', 'T', 'O'],
-    ['#', '#', '#', '#', '#', 'N', '#', '#', '#'],
-  ],
-  cellNumbers: { '1-1': 1, '2-3': 2, '0-5': 3, '6-0': 4, '2-8': 5 },
-  clues: {
-    horizontal: [
-      { num: 4, text: "Su madera se quema para incienso." },
-    ],
-    vertical: [
-      { num: 1, text: "Sus flores son compuestas y su tronco es espinoso." },
-      { num: 2, text: "Posee tronco grueso y espinas prominentes." },
-      { num: 3, text: "Tiene flores grandes de color amarillo." },
-      { num: 5, text: "Conocido como cereza de Jamaica." },
-    ]
-  }
-};
+import { generateForestCrossword } from '../../utils/forestPuzzles';
 
 const TIME_LIMIT = 180;
 
-const PRE_FILLED_LETTERS = {
-  '1-1': 'A',
-  '2-3': 'C',
-  '0-5': 'G',
-  '6-0': 'P',
-  '2-8': 'H',
+const generateBank = (grid, preFilledLetters) => {
+  const letters = grid.flat().filter((letter) => letter !== '#');
+  const extraLetters = 'AEIOU';
+  for (let index = 0; index < 5; index++) {
+    letters.push(extraLetters[Math.floor(Math.random() * extraLetters.length)]);
+  }
+
+  const bank = letters
+    .map((char, id) => ({ id, char, used: false }))
+    .sort(() => Math.random() - 0.5);
+
+  Object.values(preFilledLetters).forEach((letter) => {
+    const bankLetter = bank.find((item) => item.char === letter && !item.used);
+    if (bankLetter) bankLetter.used = true;
+  });
+
+  return bank;
 };
 
-export default function CrucigramaBosque() {
+export default function CrucigramaBosque({ puzzle, onNewPuzzle }) {
   const [userGrid, setUserGrid] = useState({});
   const [bank, setBank] = useState([]);
   const [selectedCell, setSelectedCell] = useState(null);
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
   const [isActive, setIsActive] = useState(false);
   const [gameStatus, setGameStatus] = useState('playing');
-  const config = CROSSWORD_CONFIG;
-
-  const generateBank = (grid) => {
-    let letters = [];
-    grid.forEach(row => {
-      row.forEach(char => {
-        if (char !== '#') letters.push(char);
-      });
-    });
-    const extra = 'AEIOU';
-    for (let i = 0; i < 5; i++) {
-      letters.push(extra[Math.floor(Math.random() * extra.length)]);
-    }
-    const bankLetters = letters
-      .map((char, i) => ({ id: i, char, used: false }))
-      .sort(() => Math.random() - 0.5);
-
-    Object.values(PRE_FILLED_LETTERS).forEach((letter) => {
-      const idx = bankLetters.findIndex(l => l.char === letter && !l.used);
-      if (idx !== -1) bankLetters[idx].used = true;
-    });
-
-    return bankLetters;
-  };
+  const config = puzzle;
 
   useEffect(() => {
-    setBank(generateBank(config.gridModel));
-    setUserGrid({ ...PRE_FILLED_LETTERS });
+    setBank(generateBank(config.gridModel, config.preFilledLetters));
+    setUserGrid({ ...config.preFilledLetters });
     setSelectedCell(null);
     setTimeLeft(TIME_LIMIT);
     setIsActive(true);
     setGameStatus('playing');
-  }, []);
+  }, [config]);
 
   useEffect(() => {
     let interval = null;
@@ -96,7 +58,7 @@ export default function CrucigramaBosque() {
     if (!isActive || config.gridModel[r][c] === '#') return;
     const key = `${r}-${c}`;
 
-    if (PRE_FILLED_LETTERS[key]) return;
+    if (config.preFilledLetters[key]) return;
 
     if (userGrid[key]) {
       const charToRemove = userGrid[key];
@@ -144,13 +106,15 @@ export default function CrucigramaBosque() {
   };
 
   const resetGame = () => {
-    setBank(generateBank(config.gridModel));
-    setUserGrid({ ...PRE_FILLED_LETTERS });
+    setBank(generateBank(config.gridModel, config.preFilledLetters));
+    setUserGrid({ ...config.preFilledLetters });
     setSelectedCell(null);
     setTimeLeft(TIME_LIMIT);
     setIsActive(true);
     setGameStatus('playing');
   };
+
+  const startNewPuzzle = () => onNewPuzzle(generateForestCrossword());
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -172,7 +136,7 @@ export default function CrucigramaBosque() {
               <Timer fontSize="small" sx={{ color: '#5D4037' }} />
               <Typography sx={{ fontWeight: 700, color: '#5D4037', fontSize: '0.85rem' }}>{timeLeft}s</Typography>
             </Box>
-            <IconButton onClick={resetGame} size="small" sx={{ color: '#5D4037' }}>
+            <IconButton onClick={startNewPuzzle} size="small" sx={{ color: '#5D4037' }} title="Nuevo crucigrama">
               <Refresh fontSize="small" />
             </IconButton>
           </Box>
@@ -205,7 +169,7 @@ export default function CrucigramaBosque() {
                 row.map((cellModel, c) => {
                   const key = `${r}-${c}`;
                   const isBlock = cellModel === '#';
-                  const isPrefilled = !!PRE_FILLED_LETTERS[key];
+                  const isPrefilled = !!config.preFilledLetters[key];
                   const userChar = userGrid[key];
                   const cellNum = config.cellNumbers[key];
                   const isSelected = selectedCell === key;

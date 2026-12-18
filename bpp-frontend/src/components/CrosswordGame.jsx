@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Box, Typography, Paper, Button, LinearProgress, Grid, IconButton, Chip } from '@mui/material';
 import { Timer, Refresh, EmojiNature } from '@mui/icons-material';
 import ScoreModal from './ScoreModal'; 
+import { generateForestCrossword } from '../utils/forestPuzzles';
 
 // --- CONFIGURACIÓN DE NIVELES ---
 
@@ -81,15 +82,15 @@ const CROSSWORD_LEVELS = [
   {
     id: 4,
     rows: 5,
-    cols: 6,
+    cols: 7,
     gridModel: [
-      ['F', 'R', 'U', 'T', 'A', '#'],
-      ['#', 'A', '#', '#', '#', '#'],
+      ['#', '#', 'F', 'R', 'U', 'T', 'A'],
+      ['#', 'R', '#', '#', '#', '#', '#'],
       ['T', 'A', 'L', 'L', 'O', '#'],
-      ['#', 'M', '#', '#', '#', '#'],
-      ['#', 'A', '#', '#', '#', '#'],
+      ['#', 'M', '#', '#', '#', '#', '#'],
+      ['#', 'A', '#', '#', '#', '#', '#'],
     ],
-    cellNumbers: { '0-0': 1, '2-0': 2, '0-1': 3 },
+    cellNumbers: { '0-2': 1, '2-0': 2, '1-1': 3 },
     clues: {
       horizontal: [
         { num: 1, text: "Parte comestible de algunas plantas." },
@@ -108,11 +109,11 @@ const CROSSWORD_LEVELS = [
     gridModel: [
       ['V', 'I', 'E', 'N', 'T', 'O'],
       ['#', '#', '#', 'U', '#', '#'],
-      ['#', '#', 'A', 'V', 'E', '#'],
-      ['#', '#', '#', 'E', '#', '#'],
+      ['#', '#', '#', 'B', '#', '#'],
+      ['#', 'A', 'V', 'E', '#', '#'],
       ['#', '#', '#', '#', '#', '#'],
     ],
-    cellNumbers: { '0-0': 1, '2-2': 2, '0-3': 3 },
+    cellNumbers: { '0-0': 1, '3-1': 2, '0-3': 3 },
     clues: {
       horizontal: [
         { num: 1, text: "Aire en movimiento." },
@@ -125,44 +126,36 @@ const CROSSWORD_LEVELS = [
   }
 ];
 
+const GENERATED_CROSSWORDS = Array.from({ length: 12 }, (_, index) => ({
+  ...generateForestCrossword(),
+  id: `Bosque ${index + 1}`,
+}));
+const ALL_CROSSWORD_LEVELS = [...CROSSWORD_LEVELS, ...GENERATED_CROSSWORDS];
 const TIME_LIMIT = 180; 
 
+const generateBank = (grid) => {
+  const letters = grid.flat().filter((char) => char !== '#');
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (let index = 0; index < 5; index++) {
+    letters.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
+  }
+  return letters
+    .map((char, id) => ({ id, char, used: false }))
+    .sort(() => Math.random() - 0.5);
+};
+
 export default function CrosswordGame() {
-  // CORRECCIÓN: Inicializamos con un valor aleatorio directo
-  const [levelIndex, setLevelIndex] = useState(() => Math.floor(Math.random() * CROSSWORD_LEVELS.length));
+  const [levelIndex, setLevelIndex] = useState(() => Math.floor(Math.random() * ALL_CROSSWORD_LEVELS.length));
+  const currentLevel = ALL_CROSSWORD_LEVELS[levelIndex];
   
   const [userGrid, setUserGrid] = useState({}); 
-  const [bank, setBank] = useState([]);
+  const [bank, setBank] = useState(() => generateBank(currentLevel.gridModel));
   const [selectedCell, setSelectedCell] = useState(null);
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
-  const [isActive, setIsActive] = useState(false);
+  const [isActive, setIsActive] = useState(true);
   const [score, setScore] = useState(0);
   const [isGameOver, setIsGameOver] = useState(false);
   const [gameStatus, setGameStatus] = useState('playing'); 
-
-  const currentLevel = CROSSWORD_LEVELS[levelIndex];
-
-  // Generador automático de letras
-  const generateBank = (grid) => {
-    let letters = [];
-    grid.forEach(row => {
-      row.forEach(char => {
-        if (char !== '#') letters.push(char);
-      });
-    });
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    for (let i = 0; i < 5; i++) {
-      letters.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
-    }
-    return letters
-      .map((char, i) => ({ id: i, char, used: false }))
-      .sort(() => Math.random() - 0.5);
-  };
-
-  useEffect(() => {
-    // Al montar, solo inicializamos el juego con el levelIndex que ya calculamos aleatoriamente
-    initLevel(currentLevel);
-  }, []); // Solo se ejecuta una vez al montar
 
   const initLevel = (levelConfig) => {
     setBank(generateBank(levelConfig.gridModel));
@@ -181,17 +174,29 @@ export default function CrosswordGame() {
     if (forceRandom) {
         // Lógica para elegir uno nuevo distinto al actual
         do {
-          nextLevelIdx = Math.floor(Math.random() * CROSSWORD_LEVELS.length);
-        } while (nextLevelIdx === levelIndex && CROSSWORD_LEVELS.length > 1);
+          nextLevelIdx = Math.floor(Math.random() * ALL_CROSSWORD_LEVELS.length);
+        } while (nextLevelIdx === levelIndex && ALL_CROSSWORD_LEVELS.length > 1);
         
         setLevelIndex(nextLevelIdx);
         // NOTA: Como setLevelIndex es asíncrono, usamos el objeto directo del array
-        initLevel(CROSSWORD_LEVELS[nextLevelIdx]);
+        initLevel(ALL_CROSSWORD_LEVELS[nextLevelIdx]);
     } else {
         // Reiniciar el mismo nivel
         initLevel(currentLevel);
     }
   };
+
+  const finishGame = useCallback((won) => {
+    setIsActive(false);
+    if (won) {
+      setGameStatus('won');
+      setScore(100 + timeLeft);
+    } else {
+      setGameStatus('lost');
+      setScore(0);
+    }
+    setIsGameOver(true);
+  }, [timeLeft]);
 
   useEffect(() => {
     let interval = null;
@@ -203,7 +208,7 @@ export default function CrosswordGame() {
       finishGame(false);
     }
     return () => clearInterval(interval);
-  }, [isActive, timeLeft]);
+  }, [isActive, timeLeft, finishGame]);
 
   const handleCellClick = (r, c) => {
     if (!isActive) return;
@@ -263,18 +268,6 @@ export default function CrosswordGame() {
     }
   };
 
-  const finishGame = (won) => {
-    setIsActive(false);
-    if (won) {
-      setGameStatus('won');
-      setScore(100 + timeLeft);
-    } else {
-      setGameStatus('lost');
-      setScore(0);
-    }
-    setIsGameOver(true);
-  };
-
   return (
     <Box sx={{ maxWidth: 900, mx: 'auto', p: 2 }}>
       <Paper 
@@ -312,12 +305,14 @@ export default function CrosswordGame() {
           <Grid item xs={12} md={6} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <Box sx={{ 
                   display: 'grid', 
-                  gridTemplateColumns: `repeat(${currentLevel.cols}, 1fr)`, 
+                  gridTemplateColumns: `repeat(${currentLevel.cols}, minmax(0, 1fr))`,
                   gap: '6px', 
                   bgcolor: '#263238', 
                   p: 1.5, 
                   borderRadius: 2,
-                  boxShadow: 3
+                  boxShadow: 3,
+                  width: '100%',
+                  maxWidth: 480,
               }}>
                   {currentLevel.gridModel.map((row, r) => (
                       row.map((cellModel, c) => {
@@ -332,7 +327,7 @@ export default function CrosswordGame() {
                                   key={key}
                                   onClick={() => handleCellClick(r, c)}
                                   sx={{ 
-                                      width: 50, height: 50,
+                                      width: '100%', aspectRatio: '1 / 1',
                                       bgcolor: isBlock ? '#37474f' : (isSelected ? '#fff59d' : 'white'),
                                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                                       position: 'relative',
@@ -348,7 +343,7 @@ export default function CrosswordGame() {
                                           {cellNum}
                                       </Typography>
                                   )}
-                                  <Typography variant="h5" fontWeight="bold" color="primary.dark">
+                                  <Typography sx={{ fontSize: { xs: '0.65rem', sm: '0.85rem' }, fontWeight: 'bold' }} color="primary.dark">
                                       {userChar}
                                   </Typography>
                               </Box>

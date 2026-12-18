@@ -21,6 +21,7 @@ import HangmanGame from '../components/HangmanGame';
 import WordSearchGame from '../components/WordSearchGame';
 import ForestClassificationGame from '../components/ForestClassificationGame';
 import RecyclingRaceGame from '../components/RecyclingRaceGame';
+import ForestWordleGame from '../components/ForestWordleGame';
 
 const GAME_LIST = [
   {
@@ -63,6 +64,12 @@ const GAME_LIST = [
     id: 'recycling',
     title: 'Carrera de Reciclaje',
     image: '/images/carrera.png',
+    imagePosition: 'center',
+  },
+  {
+    id: 'wordle',
+    title: 'Wordle del Bosque',
+    image: '/images/wordle.png',
     imagePosition: 'center',
   }
 ];
@@ -213,6 +220,7 @@ export default function Juegos() {
       case 'wordsearch': return <WordSearchGame />;
       case 'classification': return <ForestClassificationGame />;
       case 'recycling': return <RecyclingRaceGame />;
+      case 'wordle': return <ForestWordleGame />;
       default: return null;
     }
   };
