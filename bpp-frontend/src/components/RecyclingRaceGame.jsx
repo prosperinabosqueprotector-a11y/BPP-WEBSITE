@@ -5,7 +5,8 @@ import {
   Chip,
   LinearProgress,
   Paper,
-  Typography
+  Typography,
+  useMediaQuery
 } from '@mui/material';
 import { Refresh, Timer, Favorite, EmojiEvents } from '@mui/icons-material';
 import ScoreModal from './ScoreModal';
@@ -41,6 +42,9 @@ const shuffle = (items) => {
 };
 
 export default function RecyclingRaceGame() {
+  const compactLayout = useMediaQuery('(max-height: 800px)');
+  const veryCompactLayout = useMediaQuery('(max-height: 740px)');
+  const arenaHeight = compactLayout ? 270 : ARENA_HEIGHT;
   const arenaRef = useRef(null);
   const binRefs = useRef({});
   const statusRef = useRef('playing');
@@ -224,30 +228,55 @@ export default function RecyclingRaceGame() {
       <Paper
         elevation={4}
         sx={{
-          p: { xs: 1.5, sm: 3 },
+          p: veryCompactLayout ? 1 : compactLayout ? 1.5 : { xs: 1.5, sm: 3 },
           borderRadius: 4,
           overflow: 'hidden',
           background: 'linear-gradient(145deg, #f7fee7 0%, #ecfeff 100%)'
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
-          <Typography variant="h5" fontWeight="bold" color="success.dark">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: compactLayout ? 0.5 : 1, mb: compactLayout ? 0.5 : 1 }}>
+          <Typography
+            variant="h5"
+            fontWeight="bold"
+            color="success.dark"
+            sx={compactLayout ? { fontSize: veryCompactLayout ? '1.1rem' : '1.2rem', lineHeight: 1.2 } : undefined}
+          >
             ♻️ Carrera de reciclaje
           </Typography>
-          <Chip icon={<EmojiEvents />} label={`${score} pts`} color="warning" sx={{ fontWeight: 'bold' }} />
+          <Chip
+            size={compactLayout ? 'small' : 'medium'}
+            icon={<EmojiEvents />}
+            label={`${score} pts`}
+            color="warning"
+            sx={{ fontWeight: 'bold' }}
+          />
         </Box>
 
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 1 }}>
-          <Chip icon={<Timer />} label={`${timeLeft}s`} color={timeLeft <= 10 ? 'error' : 'success'} />
-          <Chip icon={<Favorite />} label={`${lives} vidas`} color={lives === 1 ? 'error' : 'success'} />
-          {combo > 1 && <Chip label={`Racha x${combo}`} color="primary" />}
+        <Box sx={{ display: 'flex', gap: compactLayout ? 0.75 : 2, alignItems: 'center', mb: compactLayout ? 0.5 : 1 }}>
+          <Chip size={compactLayout ? 'small' : 'medium'} icon={<Timer />} label={`${timeLeft}s`} color={timeLeft <= 10 ? 'error' : 'success'} />
+          <Chip size={compactLayout ? 'small' : 'medium'} icon={<Favorite />} label={`${lives} vidas`} color={lives === 1 ? 'error' : 'success'} />
+          {combo > 1 && <Chip size={compactLayout ? 'small' : 'medium'} label={`Racha x${combo}`} color="primary" />}
         </Box>
         <LinearProgress
           variant="determinate"
           value={progress}
-          sx={{ height: 8, borderRadius: 5, mb: 1, '& .MuiLinearProgress-bar': { transition: 'none' } }}
+          sx={{
+            height: compactLayout ? 6 : 8,
+            borderRadius: 5,
+            mb: compactLayout ? 0.5 : 1,
+            '& .MuiLinearProgress-bar': { transition: 'none' }
+          }}
         />
-        <Typography align="center" sx={{ minHeight: 24, mb: 1, fontWeight: 600, color: 'text.secondary' }}>
+        <Typography
+          align="center"
+          sx={{
+            minHeight: veryCompactLayout ? 18 : compactLayout ? 20 : 24,
+            mb: compactLayout ? 0.5 : 1,
+            fontWeight: 600,
+            color: 'text.secondary',
+            ...(compactLayout && { fontSize: veryCompactLayout ? '0.75rem' : '0.8rem', lineHeight: 1.25 })
+          }}
+        >
           {feedback}
         </Typography>
 
@@ -255,9 +284,9 @@ export default function RecyclingRaceGame() {
           ref={arenaRef}
           sx={{
             position: 'relative',
-            height: ARENA_HEIGHT,
+            height: arenaHeight,
             borderRadius: 3,
-            border: '3px solid #65a30d',
+            border: compactLayout ? '2px solid #65a30d' : '3px solid #65a30d',
             background: 'linear-gradient(#bae6fd 0 28%, #dcfce7 28% 82%, #a3a380 82%)',
             overflow: 'hidden',
             touchAction: 'none'
@@ -265,7 +294,13 @@ export default function RecyclingRaceGame() {
         >
           <Typography
             aria-hidden="true"
-            sx={{ position: 'absolute', right: 12, top: 20, fontSize: 58, opacity: 0.75 }}
+            sx={{
+              position: 'absolute',
+              right: compactLayout ? 8 : 12,
+              top: compactLayout ? 10 : 20,
+              fontSize: compactLayout ? 38 : 58,
+              opacity: 0.75
+            }}
           >
             🌳
           </Typography>
@@ -280,15 +315,15 @@ export default function RecyclingRaceGame() {
                 left: `${item.x}%`,
                 top: `${item.y}%`,
                 transform: 'translate(-50%, -50%)',
-                width: { xs: 58, sm: 68 },
-                height: { xs: 58, sm: 68 },
+                width: veryCompactLayout ? { xs: 36, sm: 40 } : compactLayout ? { xs: 42, sm: 46 } : { xs: 58, sm: 68 },
+                height: veryCompactLayout ? { xs: 36, sm: 40 } : compactLayout ? { xs: 42, sm: 46 } : { xs: 58, sm: 68 },
                 borderRadius: '50%',
                 display: 'grid',
                 placeItems: 'center',
                 bgcolor: 'white',
                 border: item.dragging ? '4px solid #facc15' : '2px solid #92400e',
                 boxShadow: '0 5px 12px rgba(0,0,0,.22)',
-                fontSize: { xs: 28, sm: 34 },
+                fontSize: veryCompactLayout ? { xs: 22, sm: 24 } : compactLayout ? { xs: 24, sm: 26 } : { xs: 28, sm: 34 },
                 cursor: item.dragging ? 'grabbing' : 'grab',
                 zIndex: item.dragging ? 20 : 5,
                 userSelect: 'none'
@@ -306,8 +341,8 @@ export default function RecyclingRaceGame() {
           sx={{
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: { xs: 1, sm: 2 },
-            mt: 1.5
+            gap: compactLayout ? 0.75 : { xs: 1, sm: 2 },
+            mt: compactLayout ? 0.75 : 1.5
           }}
         >
           {BINS.map((bin) => (
@@ -316,13 +351,13 @@ export default function RecyclingRaceGame() {
               ref={(element) => { binRefs.current[bin.id] = element; }}
               elevation={3}
               sx={{
-                minHeight: { xs: 108, sm: 125 },
+                minHeight: veryCompactLayout ? 62 : compactLayout ? 76 : { xs: 108, sm: 125 },
                 borderRadius: 3,
                 bgcolor: bin.bg,
-                borderTop: `12px solid ${bin.color}`,
+                borderTop: `${compactLayout ? 8 : 12}px solid ${bin.color}`,
                 borderLeft: `3px solid ${bin.color}`,
                 borderRight: `3px solid ${bin.color}`,
-                borderBottom: `8px solid ${bin.color}`,
+                borderBottom: `${compactLayout ? 4 : 8}px solid ${bin.color}`,
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -331,8 +366,8 @@ export default function RecyclingRaceGame() {
                 px: 0.5
               }}
             >
-              <Typography sx={{ fontSize: { xs: 30, sm: 42 } }}>{bin.emoji}</Typography>
-              <Typography fontWeight="bold" color={bin.color} sx={{ fontSize: { xs: 12, sm: 16 } }}>
+              <Typography sx={{ fontSize: veryCompactLayout ? 24 : compactLayout ? 28 : { xs: 30, sm: 42 }, lineHeight: 1.1 }}>{bin.emoji}</Typography>
+              <Typography fontWeight="bold" color={bin.color} sx={{ fontSize: compactLayout ? { xs: 11, sm: 13 } : { xs: 12, sm: 16 } }}>
                 {bin.label}
               </Typography>
             </Paper>
@@ -340,7 +375,7 @@ export default function RecyclingRaceGame() {
         </Box>
 
         {status === 'lost' && (
-          <Box sx={{ textAlign: 'center', mt: 2 }}>
+          <Box sx={{ textAlign: 'center', mt: compactLayout ? 1 : 2 }}>
             <Typography variant="h6" fontWeight="bold" color="error.main" gutterBottom>
               La carrera terminó
             </Typography>

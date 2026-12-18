@@ -7,7 +7,8 @@ import {
   CardContent,
   CircularProgress,
   Paper,
-  Typography
+  Typography,
+  useMediaQuery
 } from '@mui/material';
 import { collection, getDocs } from 'firebase/firestore';
 import { Refresh } from '@mui/icons-material';
@@ -39,6 +40,8 @@ const createRound = (catalog) => {
 };
 
 export default function ForestClassificationGame() {
+  const compactLayout = useMediaQuery('(max-height: 800px)');
+  const veryCompactLayout = useMediaQuery('(max-height: 740px)');
   const [catalog, setCatalog] = useState(null);
   const [cards, setCards] = useState([]);
   const [assigned, setAssigned] = useState({});
@@ -182,26 +185,37 @@ export default function ForestClassificationGame() {
   const remainingCards = cards.filter((card) => !assigned[card.id]);
 
   return (
-    <Box sx={{ maxWidth: 900, mx: 'auto', p: { xs: 1, sm: 2 } }}>
+    <Box sx={{ maxWidth: 900, mx: 'auto', p: compactLayout ? 0 : { xs: 1, sm: 2 } }}>
       <Paper
         elevation={4}
         sx={{
-          p: { xs: 2, sm: 4 },
+          p: veryCompactLayout ? 1 : compactLayout ? 1.5 : { xs: 2, sm: 4 },
           borderRadius: 4,
           background: 'linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%)'
         }}
       >
-        <Box sx={{ textAlign: 'center', mb: 3 }}>
-          <Typography variant="h4" fontWeight="bold" color="success.dark">
+        <Box sx={{ textAlign: 'center', mb: compactLayout ? 1 : 3 }}>
+          <Typography
+            variant="h4"
+            fontWeight="bold"
+            color="success.dark"
+            sx={compactLayout ? { fontSize: veryCompactLayout ? '1.2rem' : '1.35rem', lineHeight: 1.2 } : undefined}
+          >
             🌳 Clasifica los habitantes del bosque
           </Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }}>
+          <Typography
+            color="text.secondary"
+            sx={{
+              mt: compactLayout ? 0.5 : 1,
+              ...(compactLayout && { fontSize: veryCompactLayout ? '0.72rem' : '0.8rem', lineHeight: 1.25 })
+            }}
+          >
             Arrastra cada tarjeta a su grupo. En celular, tócala y luego elige una categoría.
           </Typography>
         </Box>
 
         {feedback && (
-          <Alert severity={feedback.severity} sx={{ mb: 2 }} onClose={() => setFeedback(null)}>
+          <Alert severity={feedback.severity} sx={{ mb: compactLayout ? 0.75 : 2, py: compactLayout ? 0 : undefined }} onClose={() => setFeedback(null)}>
             {feedback.message}
           </Alert>
         )}
@@ -210,13 +224,13 @@ export default function ForestClassificationGame() {
           sx={{
             display: 'grid',
             gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
-            gap: 2,
+            gap: compactLayout ? 1 : 2,
             alignItems: 'stretch'
           }}
         >
           <Box sx={{ gridColumn: { xs: '1', sm: '2' }, gridRow: { sm: '1' } }}>
             {remainingCards.length ? (
-              <Box sx={{ display: 'grid', gap: 1.5 }}>
+              <Box sx={{ display: 'grid', gap: veryCompactLayout ? 0.75 : compactLayout ? 0.5 : 1.5 }}>
                 {remainingCards.map((card) => (
                   <Card
                     key={card.id}
@@ -241,7 +255,7 @@ export default function ForestClassificationGame() {
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
-                      minHeight: 88,
+                      minHeight: compactLayout ? 58 : 88,
                       cursor: 'grab',
                       border: selectedId === card.id ? '3px solid #2e7d32' : '2px solid transparent',
                       bgcolor: selectedId === card.id ? '#e8f5e9' : 'white',
@@ -253,15 +267,26 @@ export default function ForestClassificationGame() {
                         component="img"
                         src={card.image}
                         alt=""
-                        sx={{ width: 88, height: 80, objectFit: 'cover', borderRadius: 1, ml: 1 }}
+                        sx={{
+                          width: compactLayout ? 52 : 88,
+                          height: compactLayout ? 48 : 80,
+                          objectFit: 'cover',
+                          borderRadius: 1,
+                          ml: compactLayout ? 0.5 : 1
+                        }}
                       />
                     ) : (
-                      <Typography aria-hidden="true" sx={{ fontSize: 42, px: 2 }}>
+                      <Typography
+                        aria-hidden="true"
+                        sx={{ fontSize: compactLayout ? 28 : 42, px: compactLayout ? 1 : 2 }}
+                      >
                         {card.category === 'fauna' ? '🐾' : '🌱'}
                       </Typography>
                     )}
-                    <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
-                      <Typography fontWeight="bold">{card.name}</Typography>
+                    <CardContent sx={{ py: compactLayout ? 0.5 : 1, px: compactLayout ? 1 : 2, '&:last-child': { pb: compactLayout ? 0.5 : 1 } }}>
+                      <Typography fontWeight="bold" sx={compactLayout ? { fontSize: '0.8rem', lineHeight: 1.2 } : undefined}>
+                        {card.name}
+                      </Typography>
                     </CardContent>
                   </Card>
                 ))}
@@ -270,7 +295,7 @@ export default function ForestClassificationGame() {
               <Paper
                 variant="outlined"
                 sx={{
-                  minHeight: 100,
+                  minHeight: compactLayout ? 70 : 100,
                   display: 'grid',
                   placeItems: 'center',
                   color: 'success.dark',
@@ -292,8 +317,8 @@ export default function ForestClassificationGame() {
                 sx={{
                   gridColumn: { xs: '1', sm: index === 0 ? '1' : '3' },
                   gridRow: { sm: '1' },
-                  p: 2,
-                  minHeight: 150,
+                  p: compactLayout ? 1 : 2,
+                  minHeight: veryCompactLayout ? 90 : compactLayout ? 104 : 150,
                   bgcolor: category.color,
                   border: '2px dashed',
                   borderColor: category.id === 'fauna' ? 'success.light' : 'warning.light',
@@ -302,21 +327,30 @@ export default function ForestClassificationGame() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   textAlign: 'center',
-                  gap: 1
+                  gap: compactLayout ? 0.5 : 1
                 }}
               >
-                <Typography aria-hidden="true" sx={{ fontSize: 40 }}>{category.emoji}</Typography>
-                <Typography variant="h6" fontWeight="bold">{category.label}</Typography>
+                <Typography aria-hidden="true" sx={{ fontSize: compactLayout ? 26 : 40, lineHeight: 1.1 }}>
+                  {category.emoji}
+                </Typography>
+                <Typography
+                  variant="h6"
+                  fontWeight="bold"
+                  sx={compactLayout ? { fontSize: veryCompactLayout ? '0.95rem' : '1rem' } : undefined}
+                >
+                  {category.label}
+                </Typography>
                 <Button
                   variant="contained"
                   color={category.id === 'fauna' ? 'success' : 'warning'}
                   onClick={() => handleCategoryClick(category.id)}
                   disabled={isGameOver}
+                  size={compactLayout ? 'small' : 'medium'}
                   sx={{ fontWeight: 'bold' }}
                 >
                   Clasificar aquí
                 </Button>
-                <Typography variant="body2">
+                <Typography variant="body2" sx={compactLayout ? { fontSize: '0.7rem', lineHeight: 1.2 } : undefined}>
                   {categoryItems.map((item) => item.name).join(', ') || 'Suelta aquí una tarjeta'}
                 </Typography>
               </Paper>
@@ -324,8 +358,14 @@ export default function ForestClassificationGame() {
           })}
         </Box>
 
-        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-          <Button onClick={resetRound} startIcon={<Refresh />} variant="outlined" color="success">
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: compactLayout ? 1 : 3 }}>
+          <Button
+            onClick={resetRound}
+            startIcon={<Refresh />}
+            variant="outlined"
+            color="success"
+            size={compactLayout ? 'small' : 'medium'}
+          >
             Jugar otra vez
           </Button>
         </Box>

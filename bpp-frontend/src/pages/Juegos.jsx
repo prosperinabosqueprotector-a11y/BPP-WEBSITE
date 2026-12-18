@@ -225,8 +225,10 @@ export default function Juegos() {
     }
   };
 
+  const isCompactGame = ['wordle', 'recycling', 'classification'].includes(activeGame);
+
   return (
-    <Container sx={{ py: 4, minHeight: '80vh' }}>
+    <Container sx={{ py: isCompactGame ? 0.5 : 4, minHeight: isCompactGame ? 'auto' : '80vh' }}>
       {!activeGame && (
         <GameMenu games={GAME_LIST} onSelectGame={handleSelectGame} />
       )}
@@ -243,7 +245,7 @@ export default function Juegos() {
             Volver al Menú
           </Button>
 
-          <Box sx={{ mt: 1 }}>{renderGame()}</Box>
+          <Box sx={{ mt: isCompactGame ? 0 : 1 }}>{renderGame()}</Box>
         </Box>
       )}
     </Container>
